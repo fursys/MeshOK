@@ -1,0 +1,53 @@
+# Build output
+build/
+
+# Managed components (downloaded by IDF component manager)
+managed_components/
+
+# SDK config (generated on build from sdkconfig.defaults)
+sdkconfig
+sdkconfig.old
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+
+# Logs
+*.log
+
+# Component manager local overrides
+idf_component_manager.yml
+
+# Local datasheets (links in README / Hardware/README.md)
+Datasheet/
+
+# Editor cache & AI tool settings
+.cache/
+.qwen/
+.obsidian/
+
+# KiCad local files / auto-backups
+*-backups/
+fp-info-cache
+*.kicad_prl
+
+# Local-only AI & roadmap notes (kept on disk for local development, not published)
+/AGENTS.md
+/QWEN.md
+/doc/AGENT_REFERENCE.md
+/doc/PLATFORM_ROADMAP.md
+/doc/UI_REFACTORING_PLAN.md
+/doc/MESHTASTIC_PLAN.md

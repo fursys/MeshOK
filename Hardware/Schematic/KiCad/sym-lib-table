@@ -1,0 +1,6 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "SergeyLib")(type "KiCad")(uri "${KIPRJMOD}/../KiCadLibs/SergeyLib.kicad_sym")(options "")(descr "MeshOK custom symbols"))
+  (lib (name "HeltecModule")(type "KiCad")(uri "${KIPRJMOD}/../KiCadLibs/HeltecModule.kicad_sym")(options "")(descr "MeshOK native Heltec LoRa module symbol"))
+  (lib (name "JC-ESP32P4-M3")(type "KiCad")(uri "${KIPRJMOD}/../KiCadLibs/JC-ESP32P4-M3.kicad_sym")(options "")(descr "MeshOK native JC-ESP32P4-M3 module symbol"))
+)

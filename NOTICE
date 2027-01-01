@@ -1,0 +1,49 @@
+MeshOK — портативный LoRa/mesh-терминал на ESP32-P4 (прошивка, схемы и аппаратная часть)
+Copyright 2026 Sergey Kuksenko
+
+This product is licensed under the Apache License, Version 2.0 (the "License");
+you may not use this product except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+--------------------------------------------------------------------------------
+Third-party software notices
+--------------------------------------------------------------------------------
+
+1. Espressif Systems components (Apache License 2.0, https://www.espressif.com/)
+   - ESP-Brookesia (espressif/esp-brookesia, version 0.4.2) — downloaded from the
+     ESP Component Registry at build time into managed_components/.
+     Headers for the custom 480x800 phone stylesheet are derived from ESP-Brookesia
+     stylesheets and are included in main/stylesheets_480_800/ (original SPDX
+     Apache-2.0 headers are preserved in each file).
+   - ESP-BSP esp32_p4_function_ev_board — a modified Board Support Package for
+     the custom MeshOK carrier board is included in the repository under
+     third_party/esp_components/espressif__esp32_p4_function_ev_board/.
+     Original Espressif copyright notices and the Apache-2.0 LICENSE file are
+     preserved inside that directory.
+   - esp_lcd_st7701 (version 2.0.3) — downloaded from the ESP Component Registry
+     at build time; used unmodified (upstream package).
+   - esp_lvgl_port, esp_lcd_touch, esp_lcd_touch_gt911, espressif/usb, cmake_utilities —
+     downloaded from the ESP Component Registry at build time (Apache-2.0).
+
+2. LVGL (https://github.com/lvgl/lvgl), version 8.4.0
+   Licensed under the MIT licence (copyright (c) 2021 LVGL Kft).
+   Downloaded from the ESP Component Registry at build time into managed_components/.
+
+3. Ed25519 and SHA-512 implementation (components/ed25519/)
+   Derived from Nightcracker's Ed25519 (https://github.com/orlp/ed25519) and
+   LibTomCrypt SHA-512. Original permissive / public-domain notices in the source
+   headers (see ed_25519.h and sha512.c) are retained.
+
+4. MeshCore protocol (https://github.com/meshcore-dev/MeshCore, MIT License)
+   This firmware implements client-side interoperability with the MeshCore
+   LoRa mesh protocol. MeshCore is an independent upstream open-source project;
+   its code and documentation are referenced for protocol compatibility.
+
+5. Hardware libraries and designs
+   Carrier board KiCad project and case CAD files are part of this repository.
+   Symbol and footprint files in Hardware/Schematic/KiCadLibs/ were created for
+   the project or converted to native KiCad format for distribution with the
+   project (including a derived symbol/footprint for the JC-ESP32P4-M3 module and
+   Heltec HT-RA62 module).

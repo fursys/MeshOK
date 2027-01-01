@@ -1,0 +1,301 @@
+menu "Example Configurations"
+    config EXAMPLE_ENABLE_SD_CARD
+        bool "Enable SD Card"
+        default n
+        help 
+            Enabling this option will initialize the SD card, so the SD card needs to be inserted into the slot. Additionally, if using the Video Player example, an MJPEG format video must be saved on the SD card.
+endmenu
+
+menu "MeshOK Configurations"
+    choice MESHOK_BUILD_PROFILE
+        prompt "MeshOK build profile"
+        default MESHOK_BUILD_PROFILE_RELEASE
+        help
+            Select the default runtime profile. Debug enables verbose logs and tighter LP polling.
+
+        config MESHOK_BUILD_PROFILE_DEBUG
+            bool "Debug"
+
+        config MESHOK_BUILD_PROFILE_RELEASE
+            bool "Release"
+    endchoice
+
+    config MESHOK_ENABLE_VERBOSE_RADIO_STATUS
+        bool "Enable verbose MeshCore radio diagnostics"
+        default y if MESHOK_BUILD_PROFILE_DEBUG
+        default n
+
+    config MESHOK_LP_IDLE_POLL_MS
+        int "LP-core idle poll period (ms)"
+        range 50 5000
+        default 100 if MESHOK_BUILD_PROFILE_DEBUG
+        default 250
+        help
+            Safety polling interval used while LP-core is idle in RX mode.
+
+    config MESHOK_LP_TX_POLL_MS
+        int "LP-core TX watchdog poll period (ms)"
+        range 20 500
+        default 50
+        help
+            Polling interval used while a TX or pending ACK is active.
+
+    config MESHOK_LP_BUTTON_POLL_MS
+        int "LP-core button debounce poll period (ms)"
+        range 20 500
+        default 50
+        help
+            Polling interval used while the SLEEP button debounce window is active.
+
+    config MESHOK_LP_UART_DBG_CMD
+        bool "LP UART debug command codes over FTDI (GPIO11 TX / GPIO10 RX, 115200 8N1)"
+        default y
+        help
+            Selects UART profile on GPIO10/11 (LP UART0):
+            =y (bench/debug profile, default): LP UART0 is initialised by HP at 115200 8N1 and LP runs
+            single-byte debug commands: 0/'0' = sleep, 1/'1' = wake, 2/'2' = status, 3/'3' = service
+            BUFFER_FULL wake, 4 = s6_diag (when LP_SHARED_DIAG=y). Replies on LP UART TX.
+            SAFE ONLY while GPS is unpowered/absent on this UART (parser accepts ASCII digits '0'..'6',
+            which NMEA text from a live GPS would falsely trigger!).
+            =n (field/low-power profile, also for future GPS usage): LP debug parser is compiled out AND
+            HP skips lp_core_uart_init so LP UART bus/source clocks stay disabled. GPIO10 and GPIO11 are
+            set to LP_IO inputs with pull-up to 3V3 (no active TX high driving an unpowered adapter).
+
+    config MESHOK_LP_UART_DBG_CURRENT
+        bool "LP AXP202 sleep battery current averaging over FTDI (codes 10/11/12)"
+        default y
+        depends on MESHOK_LP_UART_DBG_CMD
+        help
+            Debug-only measurement block (compiled out completely when n):
+            - FTDI binary codes: 10 (0x0A) = read averaged discharge current window stats frame,
+              11 (0x0B) = reset/start accumulation window, 12 (0x0C) = stop (disarm) window.
+            - On 1 Hz SQW tick (main loop context, only while HP is in deep sleep and window armed),
+              LP reads AXP202 raw 13-bit battery discharge ADC (0x7C/0x7D, LSB 0.5 mA) and PSU status
+              into LP RAM accumulators (sum, min, max, timestamps, external-PSU count).
+            - Averaging is computed on PC from raw sum (no per-sample mA integer truncation).
+            Note: measures BATTERY discharge current only; valid as sleep load current when board
+            is powered from battery (not VBUS USB). AXP202 current ADC LSB is 0.5 mA — best used for
+            differential comparisons of runs on the same board rather than few-uA absolute accuracy.
+            Set to n for clean field releases to remove accumulators and 1 Hz sampling code.
+
+    config MESHOK_LP_SHARED_DIAG
+        bool "Diagnostic-only fields in LP<->HP shared memory (s6_diag, counters, FRAM ID, AXP IRQ)"
+        default y
+        help
+            Keep purely diagnostic fields in meshcore_shared_t: s6_diag[12] (FTDI code 4 dump),
+            rx_crc_errors, rx_dropped, max_drain_count, lp_last_irq, lp_main_state,
+            lp_fram_ok/lp_fram_id, lp_ack_sent/lp_ack_fail, axp202_irq_status/axp202_irq_count.
+            When n, these fields and their LP updates / HP s6_diag writes / FTDI code 4 handler
+            are compiled out (mc_status_view_t keeps its ABI and reports 0 for them), freeing
+            LP RAM directly for the LP stack. Test options using s6_diag select this symbol.
+
+    config MESHOK_LP_UART_DBG_TEST_INJ
+        bool "LP UART test packet injection / fault mailbox codes (5, 7-9)"
+        default n
+        depends on MESHOK_LP_UART_DBG_CMD
+        select MESHOK_LP_SHARED_DIAG
+        help
+            Test-only commands (code 5 credit packet injection and RAM flush, codes 7/8/9 test fault/NVS mailbox).
+            Disabled by default to keep release LP code and stack budget lean.
+
+    config MESHOK_LP_PRINTF_ENABLE
+        bool "Enable lp_core_printf in LP binary (ROM UART0 output)"
+        default n
+        help
+            By default lp_core_printf is compiled out: with CONFIG_ULP_ROM_PRINT_ENABLE=y it writes
+            via ROM uart_tx_one_char (not LP UART GPIO11) and costs LP RAM for format strings.
+
+    config MESHOK_LP_MIN_STACK_BYTES
+        int "Minimum LP stack capacity guard (bytes)"
+        range 512 2800
+        default 1536
+        help
+            tools/check_lp_memory.py fails the build check if (stack_top - end_of_bss)
+            is below this threshold. LP stack has no hardware stack-guard.
+
+    config MESHOK_LP_STACK_PAINT
+        bool "LP stack high-water paint diagnostic (0xA5, HP scans)"
+        default n
+        help
+            Paint LP stack free area at LP main() entry and store bss_end in shared
+            lp_bor_count so HP can compute exact max stack usage. Diagnostic only.
+
+    config MESHOK_MC_TEST_FAULTS
+        bool "MeshCore fault-injection hooks (test builds only)"
+        default n
+
+    config MESHOK_LP_MC_TEST_CMD
+        bool "Compile LP_CMD_MC_TEST handler into LP binary (selftests/S4/S5/P3 feeder)"
+        default y if MESHOK_MC_TEST_FAULTS && (!MESHOK_MC_STAGE6_AUTOTEST || MESHOK_MC_STAGE6_P3_STRESS_TEST)
+        default n
+        help
+            Defaults to y for legacy MC_TEST_FAULTS builds and Stage 6 P3 stress feeder,
+            but n for Stage 6 AUTOTEST (P4) builds to save LP .text for stack headroom.
+        help
+            Compile SD/LP/queue fault-injection hooks. Hooks stay inactive until armed
+            at runtime; must be 'n' in normal/autonomous release builds.
+
+    config MESHOK_SD_LDO_VO4_OFF_IN_SLEEP
+        bool "Turn off SD power (ESP_LDO_VO4) on UNMOUNT_SD"
+        default y
+        help
+            SD power is ESP_LDO_VO4 (on-chip LDO channel 4 of ESP32-P4), NOT AXP202.
+            Approved by user as permanent policy (2026-12-29).
+            When n: UNMOUNT_SD deinits SDMMC host/VFS and resets GPIO39-44 pulls,
+            keeping sd_pwr_ctrl handle and VO4 enabled.
+            When y (default): UNMOUNT_SD also releases sd_pwr_ctrl via sd_pwr_ctrl_del_on_chip_ldo,
+            disabling VO4 when its ref_cnt reaches 0.
+
+    config MESHOK_MC_STAGE6_LP_FAULT_TEST
+        bool "Stage 6 one-shot LP stuck-command watchdog recovery test (test builds only)"
+        default n
+        depends on MESHOK_MC_TEST_FAULTS
+        select MESHOK_LP_SHARED_DIAG
+        help
+            Test build only: injects a stuck LP command without SW IRQ, verifies LP watchdog recovery
+            via gateway and ulp_lp_core_run without HP reboot, checks post-recovery radio TX and
+            prints S6_LP_FAULT_TEST_JSON. Must be n in release builds.
+
+    config MESHOK_MC_STAGE6_GATE_HOOKS
+        bool "Stage 6 lightweight gate hooks (s6gate channel + cold-boot store audit; no MC_TEST_FAULTS)"
+        default n
+        select MESHOK_LP_SHARED_DIAG
+        help
+            Test/gate build only: creates test channel s6gate on boot and prints S6_STORE_AUDIT_JSON
+            on cold HP boot for end-to-end verification of headless deep-sleep cycles.
+            Does not enable fault hooks or background selftests. Must be n in release.
+
+    config MESHOK_MC_STAGE6_AUTOTEST
+        bool "Stage 6 gate support: SD fault NVS control + store audit on cold boot (test builds only)"
+        default n
+        depends on MESHOK_MC_TEST_FAULTS
+        select MESHOK_LP_SHARED_DIAG
+        help
+            Test build only: enables FTDI codes 7/8 persistent SD write-fault control (persisted in NVS
+            mc_s6t/sd_fail so it survives HP deep sleep) and automatic s6gate store audit on cold HP boot.
+            Must be n in release builds.
+
+    config MESHOK_MC_STAGE6_P3_STRESS_TEST
+        bool "Stage 6 P3 stress: >20s slow-SD drain and >200 windows in one session (test build only)"
+        default n
+        depends on MESHOK_MC_STAGE6_AUTOTEST
+        help
+            Test build only: runs one self-contained slow-SD + concurrent local LP injection P3 drain
+            session and prints S6_P3_STRESS_JSON. Must be n in release builds.
+
+    config MESHOK_MC_STAGE6_SD_TEST
+        bool "Stage 6 one-shot 100x SD mount/unmount power-cycle test (no deep sleep, no UI)"
+        default n
+        help
+            Test build only: runs 100 cycles of MOUNT_SD -> append/flush -> UNMOUNT_SD with
+            VO4 off in a single HP session, plus 20 cycles with VO4 retained, logs
+            S6_SD_TEST_JSON result and halts. Must be n in release builds.
+
+    config MESHOK_SLEEP_TX_QUIESCE_TIMEOUT_MS
+        int "Sleep coordinator: TX quiesce budget on forced SLEEP button (ms)"
+        range 1000 20000
+        default 12000
+
+    config MESHOK_SLEEP_FLUSH_BARRIER_TIMEOUT_MS
+        int "Sleep coordinator: FLUSH_BARRIER timeout before unmount (ms)"
+        range 2000 60000
+        default 15000
+
+    config MESHOK_SD_STAGE0_BACKUP
+        bool "One-time SD self-backup to /sdcard/meshcore_stage0_backup before storage init"
+        default n
+        help
+            Copies contacts.bin, channels.bin, chat/ and chan/ into a separate backup
+            directory on the same SD once (marker file skips subsequent boots).
+            Used by restructuring stage 0 before storage atomic-save changes.
+
+    config MESHOK_LP_FRAM_RETRY_MAX
+        int "LP FRAM record/header bounded retry attempts"
+        range 1 32
+        default 12
+        help
+            Maximum attempts to write/read one FRAM record or commit header on LP
+            before returning an explicit negative error code.
+
+    config MESHOK_LP_CMD_TIMEOUT_MS
+        int "Bounded timeout of one HP->LP command (ms)"
+        range 100 15000
+        default 2000
+        help
+            Bounded wait for command == LP_CMD_NONE for one operation (never a session limit).
+
+    config MESHOK_LP_DUMP_STATE_TIMEOUT_MS
+        int "Bounded timeout of one LP window readiness (ms)"
+        range 100 15000
+        default 2000
+
+    config MESHOK_STORE_BATCH_TIMEOUT_MS
+        int "Bounded timeout of one storage batch result (ms)"
+        range 1000 120000
+        default 15000
+
+    config MESHOK_DRAIN_QUIET_WINDOW_MS
+        int "P3 quiet window without new FRAM/RAM bytes before drain completes (ms)"
+        range 100 2000
+        default 400
+
+    config MESHOK_DRAIN_RETRY_PAUSE_MS
+        int "Pause between RX_PEEK retries on transient empty/lora_req window (ms)"
+        range 5 500
+        default 20
+
+    config MESHOK_STORE_ERR_BACKOFF_MS
+        int "Base backoff after storage RETRY_STORAGE error (ms)"
+        range 50 5000
+        default 500
+
+    config MESHOK_STORE_ERR_MAX_BACKOFF_MS
+        int "Max step backoff after storage errors in active drain loop (ms)"
+        range 500 60000
+        default 5000
+
+    config MESHOK_STORE_ERR_MAX_RETRIES
+        int "Max consecutive storage RETRY errors before ending drain attempt (P4)"
+        range 1 32
+        default 5
+
+    config MESHOK_MC_STAGE4_AUTOTEST
+        bool "Run dedicated stage-4 store v2/reboot self-test once per RTC state (test builds only)"
+        depends on MESHOK_MC_TEST_FAULTS
+        default n
+        help
+            Only for dedicated on-target verification builds. Disables background drain and
+            stage1-3 selftests so the store test owns an isolated /sdcard/meshcore_v2_test dir.
+
+    config MESHOK_MC_STAGE5_AUTOTEST
+        bool "Run dedicated stage-5 core/gateway/reboot acceptance suite (test builds only)"
+        depends on MESHOK_MC_TEST_FAULTS
+        default n
+        help
+            Starts isolated stage-5 scenarios (24 HP esp_restart in 3 window checkpoints, NO_ACK finite retries,
+            real DM ACK, T09/T20/T22/T25) instead of stage1-3 legacy selftests.
+
+    config MESHOK_MC_S5_T12_ROUNDS
+        int "Number of HP reboot rounds in stage-5 T12 test (0 = skip T12 loop)"
+        range 0 64
+        default 24
+        depends on MESHOK_MC_STAGE5_AUTOTEST
+
+    config MESHOK_MC_STORAGE_V2_MIGRATE
+        bool "Enable chat/metadata migration to v2 format (stage 4)"
+        default y
+        help
+            When disabled, unmigrated v1 history files stay in v1 compat mode and
+            metadata keeps its v1 layout unless v2 metadata was already loaded.
+            Enable for stage 4 migration of the live directory after test-dir gate.
+
+    config MESHOK_MC_INDEX_LRU_SLOTS
+        int "Number of lazy chat v2 offset indexes cached in PSRAM (LRU)"
+        range 2 32
+        default 8
+
+    config MESHOK_MC_APPEND_CHECKPOINT_ITEMS
+        int "Max new v2 records between SD flush/sync checkpoints inside one batch"
+        range 1 64
+        default 8
+endmenu

@@ -1,0 +1,47 @@
+menu "Applications Configuration"
+
+    config APP_ENABLE_SQUARELINE
+        bool "Enable Squareline (Smart Gadget) App"
+        default n
+        help
+            Enable or disable Squareline/Smart Gadget application.
+
+    config APP_ENABLE_CALCULATOR
+        bool "Enable Calculator App"
+        default y
+        help
+            Enable or disable Calculator application.
+
+    config APP_ENABLE_SETTINGS
+        bool "Enable Settings App"
+        default y
+        help
+            Enable or disable Settings application.
+
+    config APP_ENABLE_MESHCORE
+        bool "Enable MeshCore App"
+        default y
+        help
+            Enable or disable MeshCore application.
+
+    config APP_WIFI_BLE_ENABLE
+        bool "Enable WiFi and BLE via ESP32-C6 (ESP-HOSTED)"
+        default n
+        help
+            Enable WiFi and BLE functionality via the ESP32-C6 coprocessor
+            using ESP-HOSTED over SDIO.
+
+            When ENABLED:
+              - Add espressif/esp_hosted and espressif/esp_wifi_remote
+                to main/idf_component.yml.
+              - Restore BT/NimBLE lines in sdkconfig.defaults.
+              - GPIO54 (C6_CHIP_PU, active HIGH) must be driven HIGH to enable C6.
+
+            When DISABLED (default):
+              - Remove both components from main/idf_component.yml.
+              - GPIO54 (C6_CHIP_PU) is driven LOW at boot to hold C6 in hardware reset
+                (external 10K pull-down to GND holds it LOW during deep sleep).
+              - WiFi/BLE switches in Settings app are compiled out (no-ops).
+              - Saves significant power (~30-80 mA idle consumed by C6).
+
+endmenu
