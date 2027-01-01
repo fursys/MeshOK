@@ -19,6 +19,7 @@
   idf.py -p <PORT> monitor                # logs, exit with Ctrl+]
   ```
 - **Hardware replication:** KiCad 9 schematic/PCB, PDF schematic, Gerber zip, BOM and case STLs are in [`Hardware/`](Hardware/README.md).
+- **Donor parts:** base components are obtained by fully disassembling the Guition **JC4880P443C-I-W** module (sold on AliExpress — e.g. [this listing](https://aliexpress.ru/item/1005009621821443.html) — and Ozon by Guition Store and other sellers).
 - Full build, configuration and flashing guide (in Russian): [`doc/BUILD_AND_FLASH.md`](doc/BUILD_AND_FLASH.md).
 
 ---
@@ -47,6 +48,12 @@
     <td align="center"><img src="Hardware/images/4.jpg" alt="MeshOK — чат MeshCore" width="280"><br>Чат MeshCore</td>
   </tr>
 </table>
+
+### Базовые компоненты из готового модуля
+
+Устройство собирается из компонентов, которые были получены из модуля **JC4880P443C-I-W** путём его полной разборки.
+
+Модуль можно купить на **Ozon** или **AliExpress** в магазине **Guition Store** или у других продавцов. Пример ссылки: <https://aliexpress.ru/item/1005009621821443.html>
 
 Вся документация для повторения «железа» находится в каталоге [`Hardware/`](Hardware/README.md):
 
